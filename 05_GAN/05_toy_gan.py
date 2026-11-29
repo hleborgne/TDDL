@@ -80,7 +80,7 @@ class Discriminator(nn.Module):
     return x
 
 def extract(v):
-    return v.data.storage().tolist()
+    return v.data.untyped_storage().tolist()
 
 def main(argv):
   latent_dim = FLAGS.latent_dim # default 2; 1 for 1D manifold
