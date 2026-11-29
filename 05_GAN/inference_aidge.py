@@ -16,11 +16,11 @@ model_G = aidge_onnx.load_onnx(f'model_G_{model_name}.onnx')
 # input data
 batch_size = 1000
 latent_dim = 2 # il faut le savoir, info non stockée dans le modèle!
-x = np.random.randn(batch_size,latent_dim)
+x = np.random.randn(batch_size,latent_dim).astype(np.float32)
 input_tensor = aidge_core.Tensor(x)
 
 # Configure the model for inference
-model_G.compile("cpu", aidge_core.dtype.float32, dims=[[batch_size, 1, 1, 2]])
+model_G.compile("cpu", aidge_core.dtype.float32, dims=[[batch_size, latent_dim]])
 
 # Create a scheduler and run inference
 scheduler = aidge_core.SequentialScheduler(model_G)

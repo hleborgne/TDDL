@@ -219,7 +219,8 @@ def main(argv):
       loader.loader.load_module() # import onnx
       onnx_filename = "model_G_"+FLAGS.model+".onnx"
       x = (torch.FloatTensor(torch.randn(batch_size,latent_dim))).to(device)
-      torch.onnx.export(G,x,onnx_filename,export_params=True,verbose=False, input_names=[ "actual_input" ], output_names=[ "output" ])
+      G.eval()
+      torch.onnx.export(G,x,onnx_filename,export_params=True,verbose=False, input_names=[ "actual_input" ], output_names=[ "output" ], dynamic_axes={"actual_input": {0: "batch_size"},"output": {0: "batch_size"}})
       print('ONNX export saved in '+onnx_filename)
     else:
       print('module ONNX not installed: pip/conda install onnx')
