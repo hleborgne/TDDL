@@ -158,7 +158,7 @@ def main(argv):
       plt.plot(g_fake_data[:,0],g_fake_data[:,1],'b.')
       plt.draw()
       plt.pause(0.001)
-  plt.show()
+  
   if FLAGS.save == True :
     filename = "model_gan_"+FLAGS.model+".pth"
     torch.save({
@@ -175,19 +175,21 @@ def main(argv):
       x = (torch.FloatTensor(torch.randn(batch_size,latent_dim))).to(device)
       G.eval()
       torch.onnx.export(
-        G,x,onnx_filename,
+        G,(x,),onnx_filename,
         export_params=True,
         verbose=False,
         input_names=[ "actual_input" ],
         output_names=[ "output" ],
-        dynamic_axes={
-          "actual_input": {0: "batch_size"},
-          "output": {0: "batch_size"}
-        }
+        dynamo=True,
+        dynamic_shapes=({0: "batch_size"},),
+        external_data=False
       )
       print('ONNX export saved in '+onnx_filename)
     else:
       print('module ONNX not installed: pip/conda install onnx')
+
+  # displayed until figure closed by user
+  plt.show()
 
 
 if __name__ == '__main__':
