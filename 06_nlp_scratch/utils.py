@@ -49,7 +49,8 @@ def get_language_data(datapath):
     # Build the category_lines dictionary, a list of names per language
     category_lines = {}
     all_categories = []
-    filenames = [f for f in listdir(datapath) if isfile(join(datapath, f))]
+    filenames = [f for f in listdir(datapath) if isfile(join(datapath, f)) and join(datapath, f)[-4:]=='.txt'] # and join... au cas où d'autres fichiers dans répertoire
+
     # from os import walk
     # filenames = next(walk(datapath), (None, None, []))[2] 
     
