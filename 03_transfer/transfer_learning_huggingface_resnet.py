@@ -7,7 +7,7 @@
 # Useful link and source: https://pytorch.org/tutorials/beginner/transfer_learning_tutorial.html
 # (Or more generally https://pytorch.org/tutorials/)
 # Dataset from https://www.pyimagesearch.com/2019/01/14/machine-learning-in-python/
-#              FlickrLogos: www.multimedia-computing.de/flickrlogos
+#              FlickrLogos: https://www.uni-augsburg.de/de/fakultaet/fai/informatik/prof/mmc/research/datensatze/flickrlogos/
 
 import torch
 import numpy as np
@@ -121,7 +121,7 @@ if __name__ == "__main__":
     # nb_classes = len(dataset_train.classes)
     print("Apprentissage sur {} classes".format(nb_classes))
 
-    # on utilisera le GPU (beaucoup plus rapide) si disponible, sinon on utilisera le CPU
+    # on utilise le GPU (beaucoup plus rapide) si disponible (sinon le CPU)
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     # device = torch.device("cpu") # forcer en CPU s'il y a des problèmes de mémoire GPU (+ être patient...)
 
@@ -129,9 +129,8 @@ if __name__ == "__main__":
     N_EPOCHS = 15
     MOMENTUM = 0.9
 
-    # Récupérer un réseau pré-entraîné (resnet-18)
+    # Récupérer un réseau pré-entraîné (resnet-18) sur huggingface/timm
     print("Récupération du ResNet-18 pré-entraîné...")
-    # my_net = models.resnet18(weights='ResNet18_Weights.IMAGENET1K_V1') # ou 'ResNet18_Weights.DEFAULT'
     my_net = timm.create_model('resnet18.a1_in1k', pretrained=True, num_classes=6)
 
     #===== Transfer learning "simple" (sans fine tuning) =====
@@ -140,16 +139,14 @@ if __name__ == "__main__":
     for param in my_net.parameters():
         param.requires_grad = False
 
-    # on remplace la dernière couche fully connected à 1000 sorties (classes d'ImageNet) par une fully connected à 6 sorties (nos classes).
-    # par défaut, les gradients des paramètres de cette couche seront bien calculés
-    my_net.fc = nn.Linear(in_features=my_net.fc.in_features, out_features=nb_classes, bias=True)
-    # on pourrait aussi réinitaliser d'autres couches telle: my_net.layer4[1].conv2
-    #  NB: par défaut, la couche réinitialisée a .requires_grad=True
+    # sauf la dernière couche!
+    # (qui a la bonne taille avec 'num_classes=6' ci-dessus)
+    my_net.fc.requires_grad_(True)
 
-    my_net.to(device) # on utilise le GPU / CPU en fonction de ce qui est disponible
-    my_net.train(True) # pas indispensable ici, mais bonne pratique de façon générale
-                    # permet notamment d'activer / désactiver le dropout selon qu'on entraîne ou teste le modèle
-
+    my_net.to(device)   # utilise GPU / CPU selon ce qui est disponible
+    my_net.train(True)  # pas indispensable ici, mais bonne pratique de façon générale
+                        #   NB: active / désactive le dropout en phases train / test
+    
     # définit loss + optimizer limité aux paramètres de la nouvelle couche
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.SGD(my_net.fc.parameters(), lr=LEARNING_RATE, momentum=MOMENTUM)
@@ -174,14 +171,11 @@ if __name__ == "__main__":
     torch.cuda.empty_cache()
 
     #===== Fine tuning =====
-    # on réinitialise resnet
-    # my_net = models.resnet18(weights='ResNet18_Weights.IMAGENET1K_V1')
+    # on réinitialise resnet et on le met sur GPU (si dispo)
     my_net_ft = timm.create_model('resnet18.a1_in1k', pretrained=True, num_classes=6)
-
-    my_net_ft.fc = nn.Linear(in_features=my_net_ft.fc.in_features, out_features=nb_classes, bias=True)
     my_net_ft.to(device)
 
-    # cette fois on veut updater tous les paramètres
+    # cette fois on veut mettre à jour tous les paramètres
     params_to_update = my_net_ft.parameters()
 
     criterion = nn.CrossEntropyLoss()
